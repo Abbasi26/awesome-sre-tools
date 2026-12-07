@@ -1,0 +1,26 @@
+name: Offline list lint
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  list-lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test the list checker
+        run: python3 -m unittest discover -s scripts -p 'test_list_lint.py' -v
+      - name: Check contribution against the base README
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          baseline="$(mktemp)"
+          trap 'rm -f "$baseline"' EXIT
+          git show "${BASE_SHA}:README.md" > "$baseline"
+          python3 scripts/list_lint.py "$baseline" README.md
